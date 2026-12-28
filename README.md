@@ -4,4 +4,4 @@ La page que les bénévoles ouvrent avec leur lien personnel. Elle ne contient *
 
 Le code source est dans le dépôt principal (`web/`) ; ces fichiers en sont une copie (`outils/publier_page.sh`). Ne pas les modifier ici.
 
-Démo (données fictives) : `#demo=benevole`, `#demo=respo`, `#demo=admin`.
+Démo (données fictives) : `#demo`, avec un sélecteur de vue.

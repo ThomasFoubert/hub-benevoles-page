@@ -68,7 +68,9 @@ a{color:#3D2E8C;text-decoration:none}
 /* Page rapide : chargement, connexion, fraicheur des donnees */
 .etat{font-size:9px;color:#9989D9;padding:0 0 6px}
 .etat.hors{color:#FAC775}
-.etat.demo{color:#FAC775;font-weight:700}
+.etat.demo{color:#FAC775;font-weight:700;display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.demo-r{background:none;border:.5px solid #6B5CC4;color:#CCCCFF;font-size:10px;font-weight:700;padding:3px 8px;border-radius:12px;cursor:pointer}
+.demo-r.on{background:#FAC775;border-color:#FAC775;color:#2D1F7A}
 .hd-maj{background:none;border:.5px solid #4a3a8a;color:#9989D9;font-size:11px;padding:2px 7px;border-radius:4px;cursor:pointer}
 .attente{padding:60px 20px;text-align:center;color:#888;font-size:12px}
 .rond{width:28px;height:28px;border:3px solid #E0DDD5;border-top-color:#3D2E8C;border-radius:50%;margin:0 auto 12px;animation:tourne .8s linear infinite}

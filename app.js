@@ -57,9 +57,9 @@ function lireLien() {
   try { memo = JSON.parse(localStorage.getItem(MEMO) || "{}"); } catch (e) {}
   S.api = memo.api || ""; S.t = memo.t || "";
   var h = (location.hash || "").replace(/^#/, "");
-  // Demo : #demo=benevole, #demo=respo ou #demo=admin (donnees fictives)
-  var md = /(?:^|&)demo=(benevole|respo|admin)(?:&|$)/.exec(h);
-  if (md) { S.demo = md[1]; return memo; }
+  // Demo : #demo (donnees fictives), avec un selecteur de vue
+  var md = /(?:^|&)demo(?:=(benevole|respo|admin))?(?:&|$)/.exec(h);
+  if (md) { S.demo = md[1] || "benevole"; return memo; }
   if (h) {
     var q = {};
     h.split("&").forEach(function (kv) {
@@ -177,7 +177,14 @@ function afficherEtat() {
   var e = gid("etat");
   if (!e) return;
   if (SECOURS) { e.textContent = ""; return; }
-  if (S.demo) { e.className = "etat demo"; e.textContent = "D\u00c9MO \u00b7 donn\u00e9es fictives, rien n'est enregistr\u00e9"; return; }
+  if (S.demo) {
+    e.className = "etat demo";
+    e.innerHTML = "D&Eacute;MO &middot; donn&eacute;es fictives &middot; voir comme : "
+      + [["benevole", "B&eacute;n&eacute;vole"], ["respo", "Respo"], ["admin", "Admin"]].map(function (r) {
+        return '<button class="demo-r' + (r[0] === S.demo ? " on" : "") + '" data-demo="' + r[0] + '">' + r[1] + "</button>";
+      }).join("");
+    return;
+  }
   e.className = "etat" + (S.horsLigne ? " hors" : "");
   e.textContent = S.majLe
     ? (S.horsLigne ? "Hors connexion - donn\u00e9es de " : "\u00c0 jour \u00e0 ") + heure(S.majLe)
@@ -202,15 +209,22 @@ function demarrer() {
 }
 
 // ── Demo : donnees fictives (demo.json), rien n'est envoye ni garde ──
+var DEMO = null;
+function changerVueDemo(role) {
+  if (!DEMO || !DEMO[role] || role === S.demo) return;
+  S.demo = role; S.vue = ""; _PS = {};
+  try { history.replaceState(null, "", location.pathname + location.search + "#demo=" + role); } catch (e) {}
+  installer(DEMO[role]);
+}
 function demarrerDemo() {
   attente();
   fetch("demo.json", { cache: "no-store" })
     .then(function (r) { return r.json(); })
     .then(function (d) {
-      var rep = d[S.demo];
-      if (!rep) { ecranSansLien(false); return; }
+      DEMO = d;
+      if (!d[S.demo]) { ecranSansLien(false); return; }
       S.majLe = Date.now();
-      installer(rep);
+      installer(d[S.demo]);
     })
     .catch(function () { ecranSansLien(false); });
 }
@@ -250,6 +264,7 @@ document.addEventListener("click", function (ev) {
   var bn = ev.target.closest("[data-ben]"); if (bn) showBen(bn.dataset.ben);
   var pp = ev.target.closest("[data-pres]");
   if (pp) { var d = pp.dataset; sP(d.pres, d.bid, d.nom, d.mis, d.sit, d.cr, d.ok === "1"); }
+  var dm = ev.target.closest("[data-demo]"); if (dm) changerVueDemo(dm.dataset.demo);
   if (ev.target.closest("#hd-lo")) deconnecter();
   if (ev.target.closest("#hd-maj")) { toast("Mise \u00e0 jour\u2026"); rafraichir(false); }
 });
