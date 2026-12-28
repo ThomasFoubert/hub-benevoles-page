@@ -110,9 +110,12 @@ function ecran(html) { si("corps", html); gid("hd").style.display = "none"; }
 function attente() {
   ecran('<div class="attente"><div class="rond"></div>Chargement de ton planning&hellip;</div>');
 }
-function ecranSansLien() {
+function ecranSansLien(incomplet) {
   ecran('<div class="login"><h1>B&eacute;n&eacute;voles</h1>'
-    + '<p>Pour voir ton planning, ouvre le <strong>lien personnel</strong> re&ccedil;u par mail.</p></div>');
+    + (incomplet
+      ? '<p>Ce lien est <strong>incomplet</strong> : il manque l&rsquo;adresse du planning. Pr&eacute;viens le r&eacute;f&eacute;rent b&eacute;n&eacute;voles.</p>'
+      : '<p>Pour voir ton planning, ouvre le <strong>lien personnel</strong> re&ccedil;u par mail.</p>')
+    + '</div>');
 }
 function ecranCode(erreur) {
   var err = erreur === "code_inconnu" ? '<div class="err">Ce code ne correspond &agrave; personne. V&eacute;rifie-le dans ton mail.</div>'
@@ -183,7 +186,7 @@ function demarrer() {
     return;
   }
   var memo = lireLien();
-  if (!S.api) { ecranSansLien(); return; }
+  if (!S.api) { ecranSansLien(!!S.t); return; }
   if (!S.t) { ecranCode(""); return; }
   // 1) Tout de suite : le dernier planning recu, garde sur le telephone
   if (memo.donnees && memo.donnees.ok) { S.majLe = memo.le || 0; S.horsLigne = true; installer(memo.donnees); }
