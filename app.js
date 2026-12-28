@@ -13,7 +13,7 @@ var SECOURS = window.HUB_SECOURS || null;
 var MEMO = "hub_benevoles";
 var D = { benevoles: [], alertes: [], presences: [], couleurs: {} };
 var P = {}, ROLE = "", CT = {}, FEST = {};
-var S = { api: "", t: "", vue: "", majLe: 0, horsLigne: false };
+var S = { api: "", t: "", vue: "", majLe: 0, horsLigne: false, demo: "" };
 var _PS = {};
 
 // ── Petits outils ─────────────────────────────────────────────────────
@@ -57,6 +57,9 @@ function lireLien() {
   try { memo = JSON.parse(localStorage.getItem(MEMO) || "{}"); } catch (e) {}
   S.api = memo.api || ""; S.t = memo.t || "";
   var h = (location.hash || "").replace(/^#/, "");
+  // Demo : #demo=benevole, #demo=respo ou #demo=admin (donnees fictives)
+  var md = /(?:^|&)demo=(benevole|respo|admin)(?:&|$)/.exec(h);
+  if (md) { S.demo = md[1]; return memo; }
   if (h) {
     var q = {};
     h.split("&").forEach(function (kv) {
@@ -90,6 +93,7 @@ function charger(cb) {
     .catch(function () { cb({ ok: false, error: "reseau" }); });
 }
 function postData(p, cb) {
+  if (S.demo) { if (cb) setTimeout(function () { cb({ ok: true }); }, 150); return; }
   p.t = SECOURS ? SECOURS.t : S.t;
   if (SECOURS) {
     google.script.run
@@ -123,7 +127,7 @@ function ecranCode(erreur) {
   var action = SECOURS ? ' method="GET" action="' + esc(SECOURS.exec || "") + '" target="_top"' : "";
   ecran('<div class="login"><h1>' + (esc(FEST.nom) || "B&eacute;n&eacute;voles") + '</h1>'
     + '<p>Entre le code personnel re&ccedil;u par mail.</p>' + err
-    + '<form id="lf"' + action + '><input type="text" name="token" id="tok" placeholder="ex : MAR-CAM-15032001" autocomplete="off" autocapitalize="characters">'
+    + '<form id="lf"' + action + '><input type="text" name="token" id="tok" placeholder="ex : MAR-CAM-7KQ4HX2P" autocomplete="off" autocapitalize="characters">'
     + '<button type="submit">Voir mon planning</button></form></div>');
   var f = gid("lf");
   if (!SECOURS) f.addEventListener("submit", function (ev) {
@@ -173,7 +177,8 @@ function afficherEtat() {
   var e = gid("etat");
   if (!e) return;
   if (SECOURS) { e.textContent = ""; return; }
-  e.className = "etat" + (S.horsLigne ? " ko" : "");
+  if (S.demo) { e.className = "etat demo"; e.textContent = "D\u00c9MO \u00b7 donn\u00e9es fictives, rien n'est enregistr\u00e9"; return; }
+  e.className = "etat" + (S.horsLigne ? " hors" : "");
   e.textContent = S.majLe
     ? (S.horsLigne ? "Hors connexion - donn\u00e9es de " : "\u00c0 jour \u00e0 ") + heure(S.majLe)
     : "";
@@ -186,6 +191,7 @@ function demarrer() {
     return;
   }
   var memo = lireLien();
+  if (S.demo) { demarrerDemo(); return; }
   if (!S.api) { ecranSansLien(!!S.t); return; }
   if (!S.t) { ecranCode(""); return; }
   // 1) Tout de suite : le dernier planning recu, garde sur le telephone
@@ -195,7 +201,22 @@ function demarrer() {
   rafraichir(true);
 }
 
+// ── Demo : donnees fictives (demo.json), rien n'est envoye ni garde ──
+function demarrerDemo() {
+  attente();
+  fetch("demo.json", { cache: "no-store" })
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      var rep = d[S.demo];
+      if (!rep) { ecranSansLien(false); return; }
+      S.majLe = Date.now();
+      installer(rep);
+    })
+    .catch(function () { ecranSansLien(false); });
+}
+
 function rafraichir(premiere) {
+  if (S.demo) { toast("D\u00e9mo : donn\u00e9es fictives"); return; }
   if (SECOURS) { toast("Recharge la page pour mettre \u00e0 jour"); return; }
   charger(function (r) {
     if (r.ok) {
@@ -216,6 +237,7 @@ function rafraichir(premiere) {
 }
 
 function deconnecter() {
+  if (S.demo) { S.demo = ""; S.vue = ""; location.hash = ""; ecranSansLien(false); return; }
   if (SECOURS) { window.top.location.href = SECOURS.exec || "/"; return; }
   var m = lireMemo(); m.t = ""; m.donnees = null; ecrireMemo(m);
   S.t = ""; S.vue = "";
@@ -231,9 +253,11 @@ document.addEventListener("click", function (ev) {
   if (ev.target.closest("#hd-lo")) deconnecter();
   if (ev.target.closest("#hd-maj")) { toast("Mise \u00e0 jour\u2026"); rafraichir(false); }
 });
+// Nouveau lien ouvert dans le meme onglet (ex. : autre role de demo)
+window.addEventListener("hashchange", function () { if (location.hash) location.reload(); });
 // Retour dans l'appli apres un moment : on remet a jour
 document.addEventListener("visibilitychange", function () {
-  if (!document.hidden && !SECOURS && S.t && S.api && Date.now() - S.majLe > 60000) rafraichir(true);
+  if (!document.hidden && !SECOURS && !S.demo && S.t && S.api && Date.now() - S.majLe > 60000) rafraichir(true);
 });
 
 function V(v) {
